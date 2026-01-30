@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Advanced Brick Breaker</title>
+<style>
+  body {
+    margin: 0;
+    background: #0f172a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  canvas {
+    background: #020617;
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="480" height="320"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Sounds
+const hitSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg");
+const winSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
+const loseSound = new Audio("https://actions.google.com/sounds/v1/cartoon/slide_whistle_to_drum_hit.ogg");
+
+// Ball
+let x = canvas.width / 2;
+let y = canvas.height - 40;
+let dx = 2;
+let dy = -2;
+const ballRadius = 8;
+
+// Paddle
+const paddleWidth = 90;
+const paddleHeight = 10;
+let paddleX = (canvas.width - paddleWidth) / 2;
+
+// Controls
+let right = false;
+let left = false;
+
+// Score & Level
+let score = 0;
+let level = 1;
+
+// Bricks
+let brickRowCount = 3;
+const brickColumnCount = 5;
+const brickWidth = 75;
+const brickHeight = 20;
+const brickPadding = 10;
+const brickOffsetTop = 40;
+const brickOffsetLeft = 30;
+
+let bricks = [];
+
+function createBricks() {
+  bricks = [];
+  for (let c = 0; c < brickColumnCount; c++) {
+    bricks[c] = [];
+    for (let r = 0; r < brickRowCount; r++) {
+      bricks[c][r] = { x: 0, y: 0, status: 1 };
+    }
+  }
+}
+createBricks();
+
+// Keyboard
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") right = true;
+  if (e.key === "ArrowLeft") left = true;
+});
+document.addEventListener("keyup", e => {
+  if (e.key === "ArrowRight") right = false;
+  if (e.key === "ArrowLeft") left = false;
+});
+
+// Mobile touch
+canvas.addEventListener("touchmove", e => {
+  let touchX = e.touches[0].clientX - canvas.offsetLeft;
+  paddleX = touchX - paddleWidth / 2;
+});
+
+function drawBall() {
+  ctx.beginPath();
+  ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+  ctx.fillStyle = "#22d3ee";
+  ctx.fill();
+}
+
+function drawPaddle() {
+  ctx.fillStyle = "#e5e7eb";
+  ctx.fillRect(paddleX, canvas.height - paddleHeight, paddleWidth, paddleHeight);
+}
+
+function drawBricks() {
+  for (let c = 0; c < brickColumnCount; c++) {
+    for (let r = 0; r < brickRowCount; r++) {
+      if (bricks[c][r].status === 1) {
+        let bx = c * (brickWidth + brickPadding) + brickOffsetLeft;
+        let by = r * (brickHeight + brickPadding) + brickOffsetTop;
+        bricks[c][r].x = bx;
+        bricks[c][r].y = by;
+        ctx.fillStyle = "#f43f5e";
+        ctx.fillRect(bx, by, brickWidth, brickHeight);
+      }
+    }
+  }
+}
+
+function drawUI() {
+  ctx.fillStyle = "#fff";
+  ctx.font = "14px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+  ctx.fillText("Level: " + level, canvas.width - 70, 20);
+}
+
+function collision() {
+  for (let c = 0; c < brickColumnCount; c++) {
+    for (let r = 0; r < brickRowCount; r++) {
+      let b = bricks[c][r];
+      if (b.status === 1 &&
+          x > b.x && x < b.x + brickWidth &&
+          y > b.y && y < b.y + brickHeight) {
+        dy = -dy;
+        b.status = 0;
+        score++;
+        hitSound.play();
+
+        if (score === brickRowCount * brickColumnCount * level) {
+          winSound.play();
+          level++;
+          brickRowCount++;
+          dx += 0.5;
+          dy -= 0.5;
+          createBricks();
+          x = canvas.width / 2;
+          y = canvas.height - 40;
+        }
+      }
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBall();
+  drawPaddle();
+  drawBricks();
+  drawUI();
+  collision();
+
+  if (x + dx > canvas.width - ballRadius || x + dx < ballRadius) dx = -dx;
+  if (y + dy < ballRadius) dy = -dy;
+  else if (y + dy > canvas.height - ballRadius) {
+    if (x > paddleX && x < paddleX + paddleWidth) dy = -dy;
+    else {
+      loseSound.play();
+      alert("Game Over 😢\nScore: " + score);
+      document.location.reload();
+    }
+  }
+
+  if (right && paddleX < canvas.width - paddleWidth) paddleX += 5;
+  if (left && paddleX > 0) paddleX -= 5;
+
+  x += dx;
+  y += dy;
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+
+</body>
+</html>
